@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Timeline</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Bricolage+Grotesque:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif'],bricolage:['Bricolage Grotesque','sans-serif']}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#0a0a0a;color:#fafafa;overflow-x:hidden}
+.noise-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;pointer-events:none;opacity:0.04}
+.hero-title{font-size:clamp(3rem,10vw,10rem);font-weight:600;line-height:0.85;letter-spacing:-0.05em;text-transform:uppercase}
+@keyframes borderGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.gradient-border{background:linear-gradient(90deg,#f59e0b,#ef4444,#8b5cf6,#3b82f6,#10b981,#f59e0b);background-size:300% 100%;animation:borderGlow 6s ease infinite}
+.timeline-dot{width:18px;height:18px;border-radius:50%;position:absolute;left:50%;transform:translateX(-50%);top:0;z-index:10;transition:all 0.5s cubic-bezier(0.2,0.8,0.2,1)}
+@media(max-width:767px){.timeline-dot{left:24px}}
+.reveal{opacity:0;transform:translateY(40px);filter:blur(8px);transition:all 1.2s cubic-bezier(0.2,0.8,0.2,1)}
+.reveal.visible{opacity:1;transform:translateY(0);filter:blur(0)}
+.reveal-left{opacity:0;transform:translateX(-60px);filter:blur(8px);transition:all 1.2s cubic-bezier(0.2,0.8,0.2,1)}
+.reveal-left.visible{opacity:1;transform:translateX(0);filter:blur(0)}
+.reveal-right{opacity:0;transform:translateX(60px);filter:blur(8px);transition:all 1.2s cubic-bezier(0.2,0.8,0.2,1)}
+.reveal-right.visible{opacity:1;transform:translateX(0);filter:blur(0)}
+.era-card{background:rgba(23,23,23,0.6);border:1px solid rgba(255,255,255,0.1);border-radius:1.5rem;padding:1.5rem;backdrop-filter:blur(24px);transition:all 0.5s cubic-bezier(0.2,0.8,0.2,1);cursor:pointer;position:relative;overflow:hidden}
+.era-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--era-color),transparent);opacity:0;transition:opacity 0.5s ease}
+.era-card:hover::before{opacity:1}
+.era-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.2);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5)}
+.era-card .details{max-height:0;overflow:hidden;transition:max-height 0.6s cubic-bezier(0.2,0.8,0.2,1),opacity 0.4s ease;opacity:0}
+.era-card.expanded .details{max-height:1500px;opacity:1}
+.era-card .expand-icon{transition:transform 0.4s ease}
+.era-card.expanded .expand-icon{transform:rotate(180deg)}
+.milestone-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;font-size:0.7rem;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05)}
+.summary-row{transition:all 0.3s ease;border-bottom:1px solid rgba(255,255,255,0.05)}
+.summary-row:hover{background:rgba(245,158,11,0.05);transform:scale(1.01)}
+.particle{position:absolute;border-radius:50%;pointer-events:none;animation:floatParticle linear infinite}
+@keyframes floatParticle{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-100vh) translateX(50px);opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.4)}50%{box-shadow:0 0 0 12px rgba(245,158,11,0)}}
+.dot-pulse{animation:pulse 2s ease infinite}
+.hero-glow{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,0.15),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.counter{font-variant-numeric:tabular-nums}
+#scroll-progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#f59e0b,#ef4444,#8b5cf6);z-index:10000;transition:width 0.1s linear}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a0a0a}::-webkit-scrollbar-thumb{background:rgba(245,158,11,0.3);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:rgba(245,158,11,0.5)}
+.year-badge{font-family:'Bricolage Grotesque',sans-serif;font-size:0.65rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;padding:4px 10px;border-radius:6px}
+.feature-item{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:1rem;padding:1rem;transition:all 0.3s ease}
+.feature-item:hover{background:rgba(255,255,255,0.06);border-color:rgba(245,158,11,0.2);transform:translateY(-2px)}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.shimmer-text{background:linear-gradient(90deg,#f59e0b,#fbbf24,#f59e0b,#d97706,#f59e0b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 4s linear infinite}
+.glow-ring{box-shadow:0 0 30px rgba(245,158,11,0.15),0 0 60px rgba(245,158,11,0.05)}
+.narrate-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:9999px;font-size:0.7rem;font-weight:500;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.3s ease;text-transform:uppercase;letter-spacing:0.08em}
+.narrate-btn:hover{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.3);color:#f59e0b}
+.narrate-btn.narrating{background:rgba(245,158,11,0.2);border-color:rgba(245,158,11,0.4);color:#f59e0b;animation:narratePulse 1.5s ease infinite}
+@keyframes narratePulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.3)}50%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
+.card-img-wrap{position:relative;overflow:hidden;border-radius:0.75rem;margin-bottom:1rem}
+.card-img{width:100%;height:180px;object-fit:cover;transition:transform 0.7s cubic-bezier(0.2,0.8,0.2,1);display:block}
+.era-card:hover .card-img{transform:scale(1.06)}
+.card-img-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,0.85),rgba(0,0,0,0.3),transparent);padding:2rem 1rem 0.75rem;pointer-events:none}
+.card-img-caption span{font-size:0.7rem;color:rgba(255,255,255,0.85);font-weight:500}
+</style>
+</head>
+<body>
+
+<div id="scroll-progress"></div>
+
+<svg class="noise-overlay" xmlns="http://www.w3.org/2000/svg">
+<filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter>
+<rect width="100%" height="100%" filter="url(#noiseFilter)"/>
+</svg>
+
+<!-- Navigation -->
+<nav class="fixed top-6 left-1/2 -translate-x-1/2 z-50 max-w-3xl w-[calc(100%-3rem)]">
+<div class="flex items-center justify-between px-2 pr-6 py-2 rounded-full border border-white/10 bg-neutral-950/80 backdrop-blur-xl shadow-2xl">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-white flex items-center justify-center"><iconify-icon icon="mdi:robot-outline" style="color:#000;font-size:20px"></iconify-icon></div>
+<span class="font-bricolage font-medium text-sm tracking-tight">AI Timeline</span>
+</div>
+<div class="hidden md:flex items-center gap-8">
+<a href="#timeline" class="text-sm font-medium text-white/60 hover:text-white transition-colors">Timeline</a>
+<a href="#era-2024" class="text-sm font-medium text-amber-400/80 hover:text-amber-400 transition-colors flex items-center gap-1"><span class="flex h-2 w-2"><span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span></span>2024–26</a>
+<a href="#milestones" class="text-sm font-medium text-white/60 hover:text-white transition-colors">Milestones</a>
+</div>
+<a href="#timeline" class="flex items-center gap-2 bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:bg-white/90 transition-colors">Explore<iconify-icon icon="mdi:arrow-down" style="font-size:16px"></iconify-icon></a>
+</div>
+</nav>
+
+<!-- Hero -->
+<section class="relative min-h-screen flex flex-col items-center justify-center px-6 overflow-hidden">
+<div class="hero-glow"></div>
+<div id="particles-container" class="absolute inset-0 pointer-events-none"></div>
+<div class="text-center relative z-10">
+<div class="reveal mb-6">
+<span class="milestone-tag" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.1);color:#f59e0b"><iconify-icon icon="mdi:sparkles" style="font-size:12px"></iconify-icon>1950 — Present</span>
+</div>
+<h1 class="hero-title font-bricolage reveal" style="transition-delay:0.1s"><span class="block text-white">AI</span><span class="block bg-gradient-to-r from-amber-400 via-orange-500 to-purple-500 bg-clip-text text-transparent">TIMELINE</span></h1>
+<p class="text-white/50 mt-8 reveal" style="transition-delay:0.3s;max-width:40rem;margin-left:auto;margin-right:auto;line-height:1.6;font-size:clamp(1rem,2vw,1.25rem);letter-spacing:0.05em;text-transform:uppercase;font-weight:300">From Turing's vision to Generative AI — explore the milestones that shaped intelligence</p>
+<div class="flex items-center justify-center gap-6 mt-12 reveal" style="transition-delay:0.5s">
+<div class="text-center"><div class="counter font-bricolage text-3xl font-light text-white" data-target="75">0</div><div class="text-xs text-white/40 mt-1 uppercase tracking-widest">Years</div></div>
+<div class="w-px h-10 bg-white/10"></div>
+<div class="text-center"><div class="counter font-bricolage text-3xl font-light text-white" data-target="12">0</div><div class="text-xs text-white/40 mt-1 uppercase tracking-widest">Key Eras</div></div>
+<div class="w-px h-10 bg-white/10"></div>
+<div class="text-center"><div class="counter font-bricolage text-3xl font-light text-amber-400" data-target="2">0</div><div class="text-xs text-white/40 mt-1 uppercase tracking-widest">AI Winters</div></div>
+</div>
+<div class="mt-16 reveal" style="transition-delay:0.7s"><a href="#timeline" class="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white transition-colors">Scroll to explore<iconify-icon icon="mdi:chevron-double-down" class="animate-bounce" style="font-size:18px"></iconify-icon></a></div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#0a0a0a] to-transparent pointer-events-none"></div>
+</section>
+
+<!-- Timeline Section -->
+<section id="timeline" class="relative py-32 px-6">
+<div class="max-w-6xl mx-auto">
+
+<div class="text-center mb-24 reveal">
+<span class="milestone-tag mb-4 inline-flex" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.1);color:#f59e0b"><iconify-icon icon="mdi:timeline-clock-outline" style="font-size:12px"></iconify-icon>The Journey</span>
+<h2 class="font-bricolage text-4xl md:text-6xl font-semibold tracking-tight mt-4">Eras of <span class="font-serif italic font-thin opacity-50">Intelligence</span></h2>
+<p class="text-white/50 text-lg font-light mt-4 max-w-2xl mx-auto leading-relaxed">Click any era to explore. Press the speaker icon to hear narration.</p>
+</div>
+
+<div id="timeline-container" class="relative">
+<!-- SVG Curved Line -->
+<svg id="timeline-svg" class="absolute top-0 left-0 pointer-events-none" style="z-index:1">
+<defs>
+<linearGradient id="pathGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" style="stop-color:#f59e0b;stop-opacity:0.5"/>
+<stop offset="25%" style="stop-color:#ef4444;stop-opacity:0.4"/>
+<stop offset="50%" style="stop-color:#8b5cf6;stop-opacity:0.4"/>
+<stop offset="75%" style="stop-color:#3b82f6;stop-opacity:0.4"/>
+<stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0.5"/>
+</linearGradient>
+</defs>
+<path id="timeline-path" fill="none" stroke="url(#pathGrad)" stroke-width="2" stroke-linecap="round"/>
+</svg>
+
+<!-- 1. 1950s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-amber-500 dot-pulse" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card" style="--era-color:#f59e0b" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600&h=300&fit=crop&q=80" alt="Early Computing Machine" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>Early Computing — The Foundations of Machine Intelligence</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-amber-500/10 text-amber-400 border border-amber-500/20">1950s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">Birth of AI</h3><p class="text-white/50 text-sm mt-1">The dawn of machine intelligence</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'In 1950, Alan Turing published his groundbreaking paper Computing Machinery and Intelligence, proposing the Turing Test to determine if a machine can think. Between 1951 and 1955, early AI programs were developed to solve mathematical and logical problems, laying the foundation for the field of Artificial Intelligence.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-amber-500/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-amber-400 font-bricolage text-xs font-semibold">1950</span><p class="text-white/70 text-sm mt-1">Alan Turing published the idea of machine intelligence. Introduced the <strong class="text-white">Turing Test</strong> in his paper "Computing Machinery and Intelligence."</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-amber-500/20 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-amber-400/70 font-bricolage text-xs font-semibold">1951–55</span><p class="text-white/70 text-sm mt-1">Early AI programs developed for solving mathematical and logical problems.</p></div></div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 2. 1956 -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-orange-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card" style="--era-color:#f97316" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1550439062-609e1531270e?w=600&h=300&fit=crop&q=80" alt="Early Computer Lab" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>The Dartmouth Workshop — Where "Artificial Intelligence" Was Born</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-orange-500/10 text-orange-400 border border-orange-500/20">1956</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">The Term "AI" is Born</h3><p class="text-white/50 text-sm mt-1">The Dartmouth Workshop</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'In the summer of 1956, the term Artificial Intelligence was officially coined at the Dartmouth Workshop, organized by John McCarthy, who is often called the Father of AI. This event marked the formal beginning of AI as a field of study.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3"><div class="w-1 bg-orange-500/30 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">The term <strong class="text-white">"Artificial Intelligence"</strong> was officially coined at the Dartmouth Workshop.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-orange-500/20 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">Organized by <strong class="text-white">John McCarthy</strong>, often called the "Father of AI."</p></div></div>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 3. 1960s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-emerald-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card" style="--era-color:#10b981" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=600&h=300&fit=crop&q=80" alt="Humanoid Robot" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>Unimate & ELIZA — Robots and Chatbots Emerge</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">1960s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">Early Optimism</h3><p class="text-white/50 text-sm mt-1">Robots and chatbots emerge</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The 1960s brought early optimism. In 1961, Unimate became the first industrial robot working in factories. In 1966, Joseph Weizenbaum created ELIZA, one of the first chatbots that simulated conversation. Researchers believed human-level intelligence would soon be achieved.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-emerald-500/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-emerald-400 font-bricolage text-xs font-semibold">1961</span><p class="text-white/70 text-sm mt-1">First industrial robot, <strong class="text-white">Unimate</strong>, began working in factories.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-emerald-500/20 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-emerald-400/70 font-bricolage text-xs font-semibold">1966</span><p class="text-white/70 text-sm mt-1">Creation of <strong class="text-white">ELIZA</strong>, one of the first chatbots that simulated conversation.</p></div></div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 4. 1970s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-blue-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card" style="--era-color:#3b82f6" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&h=300&fit=crop&q=80" alt="Circuit Board" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>The First AI Winter — When Funding Froze and Progress Stalled</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-blue-500/10 text-blue-400 border border-blue-500/20">1970s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">First AI Winter</h3><p class="text-white/50 text-sm mt-1">The freeze of progress</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The 1970s brought the First AI Winter. Progress slowed due to limited computing power, lack of data, and high expectations that yielded poor results. Funding was slashed and the field entered a period of stagnation known as the First AI Winter.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-3">
+<ul class="space-y-2"><li class="flex items-center gap-2 text-white/60 text-sm"><iconify-icon icon="mdi:snowflake" style="color:#3b82f6;font-size:14px"></iconify-icon>Limited computing power</li><li class="flex items-center gap-2 text-white/60 text-sm"><iconify-icon icon="mdi:snowflake" style="color:#3b82f6;font-size:14px"></iconify-icon>Lack of data</li><li class="flex items-center gap-2 text-white/60 text-sm"><iconify-icon icon="mdi:snowflake" style="color:#3b82f6;font-size:14px"></iconify-icon>High expectations but poor results</li></ul>
+<p class="text-white/50 text-sm italic mt-2">This period became known as the <strong class="text-blue-400">First AI Winter</strong>.</p>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 5. 1980s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-violet-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card" style="--era-color:#8b5cf6" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1555255707-c07966088b7b?w=600&h=300&fit=crop&q=80" alt="Data Processing" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>Expert Systems — AI That Imitated Human Experts</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-violet-500/10 text-violet-400 border border-violet-500/20">1980s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">Expert Systems Era</h3><p class="text-white/50 text-sm mt-1">Rise and fall of rule-based AI</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The 1980s saw the rise of Expert Systems, AI programs designed to imitate human experts in specific domains. However, by 1987, these systems became expensive and difficult to maintain, leading to the Second AI Winter that lasted until 1993.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-violet-500/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-violet-400 font-bricolage text-xs font-semibold">1980</span><p class="text-white/70 text-sm mt-1">Rise of <strong class="text-white">Expert Systems</strong> — AI designed to imitate human experts.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-violet-500/20 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-violet-400/70 font-bricolage text-xs font-semibold">1987–93</span><p class="text-white/70 text-sm mt-1"><strong class="text-violet-400">Second AI Winter</strong> — expert systems became too expensive to maintain.</p></div></div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 6. 1997 -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-red-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card" style="--era-color:#ef4444" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1528819622765-d6bcf132f793?w=600&h=300&fit=crop&q=80" alt="Chess Game" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>Deep Blue vs Garry Kasparov — 1997 Historic Match</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-red-500/10 text-red-400 border border-red-500/20">1990s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">AI Returns</h3><p class="text-white/50 text-sm mt-1">Machines defeat human champions</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'In 1997, IBMs Deep Blue defeated world chess champion Garry Kasparov. This historic match showed the world that machines could outperform humans in specific tasks, marking a major comeback for AI.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5">
+<p class="text-white/70 text-sm">IBM's <strong class="text-white">Deep Blue</strong> defeated world chess champion <strong class="text-white">Garry Kasparov</strong> — showing machines could outperform humans in specific tasks.</p>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 7. 2000s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-cyan-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card" style="--era-color:#06b6d4" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&h=300&fit=crop&q=80" alt="Code on Screen" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>Deep Learning Revival — Neural Networks Power a New Era</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">2000s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">Rise of Data & ML</h3><p class="text-white/50 text-sm mt-1">Deep learning takes shape</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The 2000s saw the rise of data and machine learning. In 2006, Deep Learning gained popularity thanks to improvements in neural networks pioneered by Geoffrey Hinton. The growth of internet data and stronger computers accelerated AI progress dramatically.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-cyan-500/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-cyan-400 font-bricolage text-xs font-semibold">2002</span><p class="text-white/70 text-sm mt-1">Smarter robots and home automation appeared.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-cyan-500/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-cyan-400 font-bricolage text-xs font-semibold">2006</span><p class="text-white/70 text-sm mt-1"><strong class="text-white">Deep Learning</strong> gained popularity due to improvements in neural networks.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-cyan-500/20 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-cyan-400/70 font-bricolage text-xs font-semibold">Late 2000s</span><p class="text-white/70 text-sm mt-1">Growth of internet data and stronger computers accelerated AI progress.</p></div></div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 8. 2010s -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-pink-500" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card" style="--era-color:#ec4899" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600&h=300&fit=crop&q=80" alt="AI Visualization" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>AlphaGo vs Lee Sedol — 2016: AI Masters the Most Complex Game</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-pink-500/10 text-pink-400 border border-pink-500/20">2010s</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">AI Revolution</h3><p class="text-white/50 text-sm mt-1">The decade AI went mainstream</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The 2010s were an AI revolution. In 2011, IBMs Watson won Jeopardy. In 2012, deep learning breakthroughs transformed image recognition. Virtual assistants like Siri and Google Assistant rose to prominence in 2014. In 2016, AlphaGo defeated Go champion Lee Sedol. By 2019, AI was widely used in healthcare, finance, and self-driving vehicles.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3"><div class="w-1 bg-pink-500/30 rounded-full flex-shrink-0"></div><div><span class="text-pink-400 font-bricolage text-xs font-semibold">2011</span><p class="text-white/70 text-sm mt-1">IBM's <strong class="text-white">Watson</strong> won Jeopardy!.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-pink-500/30 rounded-full flex-shrink-0"></div><div><span class="text-pink-400 font-bricolage text-xs font-semibold">2012</span><p class="text-white/70 text-sm mt-1">Deep learning breakthrough in <strong class="text-white">image recognition</strong>.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-pink-500/30 rounded-full flex-shrink-0"></div><div><span class="text-pink-400 font-bricolage text-xs font-semibold">2014</span><p class="text-white/70 text-sm mt-1">Rise of <strong class="text-white">Siri</strong> & <strong class="text-white">Google Assistant</strong>.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-pink-500/30 rounded-full flex-shrink-0"></div><div><span class="text-pink-400 font-bricolage text-xs font-semibold">2016</span><p class="text-white/70 text-sm mt-1"><strong class="text-white">AlphaGo</strong> defeated Go champion Lee Sedol.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-pink-500/20 rounded-full flex-shrink-0"></div><div><span class="text-pink-400/70 font-bricolage text-xs font-semibold">2018–19</span><p class="text-white/70 text-sm mt-1">AI in healthcare, finance, self-driving, recommendations.</p></div></div>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 9. 2020-23 -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-amber-400" style="top:12px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card" style="--era-color:#fbbf24" onclick="toggleCard(this)">
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=600&h=300&fit=crop&q=80" alt="Generative AI" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>ChatGPT Launch — November 2022: Generative AI Goes Mainstream</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-amber-500/10 text-amber-400 border border-amber-500/20">2020–23</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight">Generative AI Era Begins</h3><p class="text-white/50 text-sm mt-1">ChatGPT changes the world</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'The Generative AI era began. In 2020, large language models became more advanced with GPT-3. In 2022, ChatGPT was released, sparking worldwide interest in Generative AI. DALL-E 2 and Stable Diffusion transformed image generation. In 2023, GPT-4 launched with multimodal capabilities and businesses rapidly integrated AI into daily workflows.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-white/10 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-amber-400/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-amber-400 font-bricolage text-xs font-semibold">2020</span><p class="text-white/70 text-sm mt-1"><strong class="text-white">GPT-3</strong> demonstrated remarkable text generation capabilities.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-amber-400/40 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-amber-400 font-bricolage text-xs font-semibold">2022</span><p class="text-white/70 text-sm mt-1"><strong class="text-white">ChatGPT</strong> sparked worldwide interest. <strong class="text-white">DALL·E 2</strong> & <strong class="text-white">Stable Diffusion</strong> transformed image generation.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-amber-400/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><span class="text-amber-400 font-bricolage text-xs font-semibold">2023</span><p class="text-white/70 text-sm mt-1"><strong class="text-white">GPT-4</strong> launched with multimodal capabilities. Businesses integrated AI into workflows.</p></div></div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 10. 2024 -->
+<div id="era-2024" class="timeline-item relative pb-20">
+<div class="timeline-dot bg-yellow-400 dot-pulse" style="top:12px;width:20px;height:20px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card glow-ring ring-1 ring-amber-500/20" style="--era-color:#facc15" onclick="toggleCard(this)">
+<div class="absolute top-4 right-4"><span class="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30"><span class="flex h-2 w-2"><span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span></span><span class="text-amber-400 text-[10px] font-semibold uppercase tracking-widest">Now</span></span></div>
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=600&h=300&fit=crop&q=80" alt="AI Robot 2024" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>2024 — Multimodal AI, AI Coding Agents & Humanoid Robots</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-yellow-500/15 text-yellow-300 border border-yellow-500/25">2024</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight shimmer-text">Year of AI Agents</h3><p class="text-white/50 text-sm mt-1">Multimodal models, AI coding & humanoid robots</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'2024 was the Year of AI Agents. Multimodal AI became the standard, with models like GPT-4o, Gemini 1.5, and Claude 3 that can see, hear, read, and generate across text, images, audio, and video simultaneously. AI coding tools like GitHub Copilot, Cursor, and Devin transformed software development. Sora by OpenAI demonstrated stunning AI video generation. Humanoid robots from Figure, Boston Dynamics, and Tesla Optimus entered real-world testing.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-amber-500/20 mt-5 space-y-4">
+<div class="flex gap-3"><div class="w-1 bg-yellow-400/40 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm"><strong class="text-white">Multimodal AI</strong> — GPT-4o, Gemini 1.5, Claude 3 can see, hear, and generate across all media types.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-yellow-400/30 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm"><strong class="text-white">AI Coding Tools</strong> — GitHub Copilot, Cursor, Devin write, debug, and deploy code autonomously.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-yellow-400/25 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm"><strong class="text-white">Sora</strong> by OpenAI demonstrated stunning AI video generation.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-yellow-400/20 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm"><strong class="text-white">Humanoid Robots</strong> — Figure, Boston Dynamics, Tesla Optimus entered real-world testing.</p></div></div>
+<div class="grid grid-cols-3 gap-2 mt-4">
+<div class="feature-item text-center"><iconify-icon icon="mdi:eye-outline" style="font-size:20px;color:#facc15"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Multimodal</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:code-braces" style="font-size:20px;color:#facc15"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">AI Coding</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:robot-outline" style="font-size:20px;color:#facc15"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Humanoids</p></div>
+</div>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 11. 2025 -->
+<div class="timeline-item relative pb-20">
+<div class="timeline-dot bg-orange-400 dot-pulse" style="top:12px;width:20px;height:20px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="md:text-right md:pr-12 reveal-left">
+<div class="era-card glow-ring ring-1 ring-orange-500/20" style="--era-color:#fb923c" onclick="toggleCard(this)">
+<div class="absolute top-4 right-4 md:left-4 md:right-auto"><span class="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/30"><span class="flex h-2 w-2"><span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-orange-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span></span><span class="text-orange-400 text-[10px] font-semibold uppercase tracking-widest">Now</span></span></div>
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=600&h=300&fit=crop&q=80" alt="Server Infrastructure" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>2025 — AI Becomes Infrastructure, Embedded Everywhere</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-orange-500/15 text-orange-300 border border-orange-500/25">2025</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight shimmer-text">AI Becomes Infrastructure</h3><p class="text-white/50 text-sm mt-1">Agents, healthcare breakthroughs & open models</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'In 2025, AI shifted from a tool to infrastructure, embedded into operating systems, browsers, phones, and workplaces. AI agents began handling complex multi-step tasks like booking travel, managing schedules, and executing business workflows. Healthcare diagnosis powered by AI achieved specialist-level accuracy in radiology, pathology, and dermatology. Drug discovery timelines shortened from years to months. Autonomous vehicles expanded commercial operations in multiple cities. Open-weight models like Llama and Mistral democratized access to powerful AI.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-orange-500/20 mt-5 space-y-4">
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-orange-400/40 rounded-full flex-shrink-0"></div><div class="md:text-right"><p class="text-white/70 text-sm">AI shifted from tool to <strong class="text-white">infrastructure</strong> — embedded into OS, browsers, phones, workplaces.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-orange-400/30 rounded-full flex-shrink-0"></div><div class="md:text-right"><p class="text-white/70 text-sm"><strong class="text-white">AI Agents</strong> handle multi-step tasks: booking travel, managing schedules, research, business workflows.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-orange-400/25 rounded-full flex-shrink-0"></div><div class="md:text-right"><p class="text-white/70 text-sm"><strong class="text-white">Healthcare AI</strong> achieved specialist-level accuracy in radiology, pathology, dermatology.</p></div></div>
+<div class="flex gap-3 md:flex-row-reverse"><div class="w-1 bg-orange-400/20 rounded-full flex-shrink-0"></div><div class="md:text-right"><p class="text-white/70 text-sm"><strong class="text-white">Autonomous vehicles</strong> expanded in multiple cities. <strong class="text-white">Open-weight models</strong> (Llama, Mistral) democratized AI.</p></div></div>
+<div class="grid grid-cols-3 gap-2 mt-4">
+<div class="feature-item text-center"><iconify-icon icon="mdi:cog-sync-outline" style="font-size:20px;color:#fb923c"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Infrastructure</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:heart-pulse" style="font-size:20px;color:#fb923c"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Healthcare</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:car-connected" style="font-size:20px;color:#fb923c"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Self-Driving</p></div>
+</div>
+</div></div>
+</div>
+</div>
+<div class="hidden md:block"></div>
+</div>
+</div>
+
+<!-- 12. 2026 -->
+<div class="timeline-item relative pb-8">
+<div class="timeline-dot bg-red-400 dot-pulse" style="top:12px;width:20px;height:20px"></div>
+<div class="md:grid md:grid-cols-2 md:gap-16">
+<div class="hidden md:block"></div>
+<div class="md:pl-12 reveal-right">
+<div class="era-card glow-ring ring-1 ring-red-500/20" style="--era-color:#f87171" onclick="toggleCard(this)">
+<div class="absolute top-4 right-4"><span class="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30"><span class="flex h-2 w-2"><span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span><span class="text-red-400 text-[10px] font-semibold uppercase tracking-widest">Now</span></span></div>
+<div class="card-img-wrap">
+<img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600&h=300&fit=crop&q=80" alt="AI and Society" class="card-img" loading="lazy">
+<div class="card-img-caption"><span>2026 — Regulation, Reasoning & The AGI Debate</span></div>
+</div>
+<div class="flex items-start justify-between md:flex-row flex-col gap-3">
+<div><span class="year-badge bg-red-500/15 text-red-300 border border-red-500/25">2026</span><h3 class="font-bricolage text-xl md:text-2xl font-semibold mt-3 tracking-tight shimmer-text">Regulation & Reasoning</h3><p class="text-white/50 text-sm mt-1">Global governance, reasoning models & the AGI debate</p></div>
+<div class="flex items-center gap-2 flex-shrink-0"><button class="narrate-btn" onclick="event.stopPropagation();narrate(this,'In 2026, governments worldwide implemented AI regulations and ethical frameworks. The EU AI Act set global standards, while the US, China, and others introduced their own governance models. AI systems gained stronger reasoning capabilities, moving beyond pattern matching to logical deduction, planning, and scientific discovery. AI began contributing to breakthroughs in mathematics, physics, and biology. The debate over Artificial General Intelligence intensified as systems approached human-level performance across an expanding range of cognitive tasks.')"><iconify-icon icon="mdi:volume-high" style="font-size:14px"></iconify-icon>Listen</button><iconify-icon icon="mdi:chevron-down" class="expand-icon text-white/30 text-xl"></iconify-icon></div>
+</div>
+<div class="details mt-0"><div class="pt-5 border-t border-red-500/20 mt-5 space-y-4">
+<div class="flex gap-3"><div class="w-1 bg-red-400/40 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">Governments implemented <strong class="text-white">AI regulations & ethical frameworks</strong>. The EU AI Act set global standards.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-red-400/30 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">AI gained stronger <strong class="text-white">reasoning capabilities</strong> — logical deduction, planning, and scientific discovery.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-red-400/25 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">AI contributed to <strong class="text-white">breakthrough research</strong> in mathematics, physics, and biology.</p></div></div>
+<div class="flex gap-3"><div class="w-1 bg-red-400/20 rounded-full flex-shrink-0"></div><div><p class="text-white/70 text-sm">The <strong class="text-red-400">AGI debate</strong> intensified as systems approached human-level performance.</p></div></div>
+<div class="grid grid-cols-3 gap-2 mt-4">
+<div class="feature-item text-center"><iconify-icon icon="mdi:scale-balance" style="font-size:20px;color:#f87171"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Regulation</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:brain" style="font-size:20px;color:#f87171"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">Reasoning</p></div>
+<div class="feature-item text-center"><iconify-icon icon="mdi:infinity" style="font-size:20px;color:#f87171"></iconify-icon><p class="text-white/80 text-[10px] font-medium mt-1">AGI Debate</p></div>
+</div>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<!-- Key Milestones Summary -->
+<section id="milestones" class="relative py-32 px-6">
+<div class="max-w-4xl mx-auto">
+<div class="text-center mb-16 reveal">
+<span class="milestone-tag mb-4 inline-flex" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.1);color:#f59e0b"><iconify-icon icon="mdi:star-four-points" style="font-size:12px"></iconify-icon>Quick Reference</span>
+<h2 class="font-bricolage text-4xl md:text-5xl font-semibold tracking-tight mt-4">Key <span class="font-serif italic font-thin opacity-50">Milestones</span></h2>
+</div>
+<div class="reveal" style="transition-delay:0.2s">
+<div class="era-card !p-0 overflow-hidden">
+<div class="grid grid-cols-3 gap-4 px-6 py-4 bg-white/5 border-b border-white/10">
+<div class="text-xs font-semibold uppercase tracking-widest text-white/40">Year</div>
+<div class="col-span-2 text-xs font-semibold uppercase tracking-widest text-white/40">Event</div>
+</div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-amber-400 text-sm">1950</div><div class="col-span-2 text-sm text-white/80">Turing Test proposed</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-orange-400 text-sm">1956</div><div class="col-span-2 text-sm text-white/80">AI term coined at Dartmouth</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-emerald-400 text-sm">1966</div><div class="col-span-2 text-sm text-white/80">ELIZA chatbot</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-blue-400 text-sm">1970s</div><div class="col-span-2 text-sm text-white/80">First AI Winter</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-violet-400 text-sm">1980s</div><div class="col-span-2 text-sm text-white/80">Expert Systems</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-red-400 text-sm">1997</div><div class="col-span-2 text-sm text-white/80">Deep Blue beats Kasparov</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-cyan-400 text-sm">2006</div><div class="col-span-2 text-sm text-white/80">Deep Learning revival</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-pink-400 text-sm">2016</div><div class="col-span-2 text-sm text-white/80">AlphaGo defeats Lee Sedol</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center"><div class="font-bricolage font-semibold text-amber-400 text-sm">2022</div><div class="col-span-2 text-sm text-white/80 flex items-center gap-2">ChatGPT launched <span class="flex h-2 w-2"><span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span></span></div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center bg-yellow-500/5"><div class="font-bricolage font-semibold text-yellow-300 text-sm">2024</div><div class="col-span-2 text-sm text-white/90 font-medium">Multimodal AI, AI coding tools & humanoid robots</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center bg-orange-500/5"><div class="font-bricolage font-semibold text-orange-300 text-sm">2025</div><div class="col-span-2 text-sm text-white/90 font-medium">AI as infrastructure, agents & healthcare breakthroughs</div></div>
+<div class="summary-row grid grid-cols-3 gap-4 px-6 py-3 items-center bg-red-500/5 !border-b-0"><div class="font-bricolage font-semibold text-red-300 text-sm">2026</div><div class="col-span-2 text-sm text-white/90 font-medium">AI regulation, reasoning models & the AGI debate</div></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Conclusion -->
+<section id="conclusion" class="relative py-32 px-6">
+<div class="max-w-4xl mx-auto text-center">
+<div class="reveal">
+<div class="era-card !bg-gradient-to-br !from-amber-500/5 !to-purple-500/5 !border-amber-500/20">
+<iconify-icon icon="mdi:lightbulb-on-outline" style="font-size:48px;color:#f59e0b" class="mb-6"></iconify-icon>
+<h2 class="font-bricolage text-3xl md:text-4xl font-semibold tracking-tight">From Theory to <span class="bg-gradient-to-r from-amber-400 to-purple-400 bg-clip-text text-transparent">Reality</span></h2>
+<p class="text-white/60 text-lg font-light mt-6 leading-relaxed max-w-2xl mx-auto">AI started as a theoretical idea in the 1950s, faced periods of failure (AI winters), revived through machine learning and deep learning, and today powers chatbots, image generation, automation, healthcare, education, and robotics.</p>
+<p class="text-white/50 text-base font-light mt-4 leading-relaxed max-w-2xl mx-auto">As we move through 2024–2026, AI is no longer just a technology — it's becoming the <strong class="text-amber-400">foundation layer</strong> of how we work, create, heal, and govern. The question is no longer <em>"Can machines think?"</em> but <em>"How do we think alongside them?"</em></p>
+<div class="flex flex-wrap items-center justify-center gap-3 mt-10">
+<span class="milestone-tag" style="border-color:rgba(245,158,11,0.3);color:#f59e0b"><iconify-icon icon="mdi:robot-happy-outline" style="font-size:12px"></iconify-icon>Chatbots</span>
+<span class="milestone-tag" style="border-color:rgba(16,185,129,0.3);color:#10b981"><iconify-icon icon="mdi:image-auto-adjust" style="font-size:12px"></iconify-icon>Image Generation</span>
+<span class="milestone-tag" style="border-color:rgba(59,130,246,0.3);color:#3b82f6"><iconify-icon icon="mdi:cog-sync-outline" style="font-size:12px"></iconify-icon>Automation</span>
+<span class="milestone-tag" style="border-color:rgba(239,68,68,0.3);color:#ef4444"><iconify-icon icon="mdi:heart-pulse" style="font-size:12px"></iconify-icon>Healthcare</span>
+<span class="milestone-tag" style="border-color:rgba(139,92,246,0.3);color:#8b5cf6"><iconify-icon icon="mdi:school-outline" style="font-size:12px"></iconify-icon>Education</span>
+<span class="milestone-tag" style="border-color:rgba(236,72,153,0.3);color:#ec4899"><iconify-icon icon="mdi:robot-industrial-outline" style="font-size:12px"></iconify-icon>Robotics</span>
+<span class="milestone-tag" style="border-color:rgba(6,182,212,0.3);color:#06b6d4"><iconify-icon icon="mdi:scale-balance" style="font-size:12px"></iconify-icon>Regulation</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Footer -->
+<footer class="border-t border-white/10 py-12 px-6">
+<div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-white flex items-center justify-center"><iconify-icon icon="mdi:robot-outline" style="color:#000;font-size:16px"></iconify-icon></div><span class="font-bricolage font-medium text-sm">AI Timeline</span></div>
+<p class="text-white/30 text-sm">Exploring the evolution of artificial intelligence — 1950 to present</p>
+<div class="flex items-center gap-4">
+<a href="#" class="text-white/30 hover:text-white transition-colors"><iconify-icon icon="mdi:github" style="font-size:20px"></iconify-icon></a>
+<a href="#" class="text-white/30 hover:text-white transition-colors"><iconify-icon icon="mdi:twitter" style="font-size:20px"></iconify-icon></a>
+</div>
+</div>
+</footer>
+
+<script>
+const progressBar=document.getElementById('scroll-progress');
+window.addEventListener('scroll',()=>{const s=window.scrollY,d=document.documentElement.scrollHeight-window.innerHeight;progressBar.style.width=(s/d)*100+'%'});
+
+const revealEls=document.querySelectorAll('.reveal,.reveal-left,.reveal-right');
+const revealObs=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting)en.target.classList.add('visible')})},{threshold:0.1,rootMargin:'0px 0px -5% 0px'});
+revealEls.forEach(el=>revealObs.observe(el));
+
+function toggleCard(card){const w=card.classList.contains('expanded');document.querySelectorAll('.era-card.expanded').forEach(c=>c.classList.remove('expanded'));if(!w)card.classList.add('expanded')}
+
+let currentUtterance=null;
+function narrate(btn,text){
+  window.speechSynthesis.cancel();
+  if(currentUtterance&&currentUtterance._btn===btn){currentUtterance=null;btn.classList.remove('narrating');return}
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=0.92;u.pitch=1;u.lang='en-US';u._btn=btn;currentUtterance=u;
+  document.querySelectorAll('.narrate-btn').forEach(b=>b.classList.remove('narrating'));
+  btn.classList.add('narrating');
+  u.onend=()=>{btn.classList.remove('narrating');currentUtterance=null};
+  u.onerror=()=>{btn.classList.remove('narrating');currentUtterance=null};
+  window.speechSynthesis.speak(u);
+}
+
+function animateCounters(){document.querySelectorAll('.counter').forEach(c=>{const t=parseInt(c.dataset.target),d=2000,s=performance.now();(function u(n){const e=n-s,p=Math.min(e/d,1),a=1-Math.pow(1-p,3);c.textContent=Math.round(t*a);if(p<1)requestAnimationFrame(u)})(s)})}
+const heroObs=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting){animateCounters();heroObs.disconnect()}})},{threshold:0.5});
+const hs=document.querySelector('.hero-title');if(hs)heroObs.observe(hs.closest('section'));
+
+(function(){const c=document.getElementById('particles-container');if(!c)return;for(let i=0;i<25;i++){const p=document.createElement('div');p.className='particle';const sz=Math.random()*3+1,x=Math.random()*100,dl=Math.random()*15,dr=Math.random()*10+15,colors=['#f59e0b','#ef4444','#8b5cf6','#3b82f6','#10b981','#ec4899'],cl=colors[Math.floor(Math.random()*colors.length)];p.style.cssText=`width:${sz}px;height:${sz}px;background:${cl};left:${x}%;bottom:-10px;animation-delay:${dl}s;animation-duration:${dr}s;opacity:0`;c.appendChild(p)}})();
+
+function drawCurvedTimeline(){
+  const container=document.getElementById('timeline-container');
+  const svg=document.getElementById('timeline-svg');
+  const path=document.getElementById('timeline-path');
+  const dots=document.querySelectorAll('.timeline-dot');
+  if(!container||!svg||!path||!dots.length)return;
+  const w=container.offsetWidth;const h=container.offsetHeight;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.width=w+'px';svg.style.height=h+'px';
+  const cx=w/2;const isMobile=window.innerWidth<768;const amp=isMobile?w*0.03:w*0.07;
+  const cRect=container.getBoundingClientRect();const pts=[];
+  dots.forEach(dot=>{const r=dot.getBoundingClientRect();pts.push({x:r.left+r.width/2-cRect.left,y:r.top+r.height/2-cRect.top})});
+  if(pts.length<2)return;
+  let d=`M ${cx},0 L ${cx},${pts[0].y}`;
+  for(let i=0;i<pts.length-1;i++){
+    const curr=pts[i];const next=pts[i+1];const dy=next.y-curr.y;const dir=(i%2===0)?1:-1;
+    const cp1x=cx+amp*dir;const cp1y=curr.y+dy*0.35;const cp2x=cx-amp*dir;const cp2y=next.y-dy*0.35;
+    d+=` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${cx},${next.y}`;
+  }
+  d+=` L ${cx},${h}`;path.setAttribute('d',d);
+}
+
+window.addEventListener('load',()=>{setTimeout(drawCurvedTimeline,600)});
+window.addEventListener('resize',()=>{drawCurvedTimeline()});
+const timelineObs=new MutationObserver(()=>{setTimeout(drawCurvedTimeline,700)});
+document.querySelectorAll('.era-card').forEach(card=>{timelineObs.observe(card,{attributes:true,attributeFilter:['class']})});
+
+document.querySelectorAll('a[href^="#"]').forEach(a=>{a.addEventListener('click',function(e){e.preventDefault();const t=document.querySelector(this.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
+</script>
+
+</body>
+</html>
